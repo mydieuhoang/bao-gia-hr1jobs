@@ -145,9 +145,9 @@ dialog::backdrop{background:#29252599}
 <label class="s2">Ngày báo giá<input id="date" type="date"></label>
 <label class="s2">Hiệu lực đến<input id="until" type="date"></label></div></section>
 
-<section><h2>3. Dịch vụ và quà tặng</h2><p class="hint">Chọn dịch vụ ở từng phần rồi bấm thêm. Các dịch vụ tăng độ nổi bật nằm ở phần quà tặng.</p>
-<div class="sec"><h3 style="font-size:15px">Khách trả phí</h3><span id="tBuy"></span></div><div class="add"><select id="pickBuy" aria-label="Chọn dịch vụ trả phí"></select><button class="btn" id="addBuy">Thêm tính phí</button></div><div id="buy"></div>
-<div class="sec" style="margin-top:24px"><h3 style="font-size:15px">Quà tặng kèm</h3><span id="tGift"></span></div><div class="add"><select id="pickGift" aria-label="Chọn quà tặng"></select><button class="btn" id="addGift">Thêm quà tặng</button></div><div id="gift" class="gift"></div>
+<section><h2>3. Dịch vụ và quà tặng</h2><p class="hint">Bấm thêm dòng rồi chọn dịch vụ trong ô Dịch vụ. Thời hạn và đơn giá tự điền theo bảng giá.</p>
+<div class="sec"><h3 style="font-size:15px">Khách trả phí</h3><span id="tBuy"></span></div><div class="add"><button class="btn" id="addBuy">Thêm tính phí</button></div><div id="buy"></div>
+<div class="sec" style="margin-top:24px"><h3 style="font-size:15px">Quà tặng kèm</h3><span id="tGift"></span></div><div class="add"><button class="btn" id="addGift">Thêm quà tặng</button></div><div id="gift" class="gift"></div>
 <div class="grid" style="margin-top:18px"><label class="s3">Giảm thêm trên cả đơn (%)<input id="extra" type="number" min="0" max="100" step="any"></label>
 <label class="s3">Thuế VAT<select id="vat"><option value="8">8%</option><option value="10">10%</option><option value="0">Không tính VAT</option></select></label></div>
 <p class="warn" id="vatWarn" hidden>Báo giá còn hiệu lực sang năm 2027. Mức VAT 8% hiện áp dụng đến hết 31/12/2026, nhờ kế toán xác nhận lại mức thuế.</p></section>
@@ -240,7 +240,7 @@ let S,presets=load('presets',{}),people=load('people',[SALE]),hist=load('hist',[
 const line=(k,q=1,term)=>{const c=CAT[k];return{k,name:c[0],pos:'',term:term||c[1],price:c[2],qty:q,disc:c[3],post:k==='post'}};
 /* Mã dịch vụ của một dòng, để ô Dịch vụ chọn đúng mục trong bảng giá. 'x' = tự nhập */
 const skey=l=>l.k||Object.keys(CAT).find(k=>CAT[k][0]===l.name&&CAT[k][1]===l.term)||Object.keys(CAT).find(k=>CAT[k][0]===l.name)||'x';
-const svcOpts=s=>Object.entries(CATG).map(([g,a])=>`<optgroup label="${g}">${a.map(k=>`<option value="${k}"${k===s?' selected':''}>${CAT[k][0]}, ${CAT[k][1]}</option>`).join('')}</optgroup>`).join('')+`<optgroup label="Khác"><option value="x"${s==='x'?' selected':''}>Tự nhập dịch vụ</option></optgroup>`;
+const svcOpts=s=>Object.entries(CATG).map(([g,a])=>`<optgroup label="${g}">${a.map(k=>`<option value="${k}"${k===s?' selected':''}>${CAT[k][0]}, ${CAT[k][1]}, ${vnd(CAT[k][2])}</option>`).join('')}</optgroup>`).join('')+`<optgroup label="Khác"><option value="x"${s==='x'?' selected':''}>Tự nhập dịch vụ</option></optgroup>`;
 const pkey=(id,o)=>o?id+':'+o:id;
 function groupLines(id,o=0){const k=pkey(id,o);if(presets[k])return copy(presets[k]);const g=O[GROUPS.find(x=>x.id===id).o[o]];
  return{buy:g.b.map(a=>line(...a)),gift:g.g.map(a=>({...line(...a),disc:0})),note:[g.t,g.h===2?HELPS:g.h?HELP:ACT,g.x].filter(Boolean).join('\n')}}
@@ -261,7 +261,7 @@ function rowHtml(l,i,k){const id=k+i,g=k==='gift',sk=skey(l);return`<div class="
 <div><label for="${id}q">Số lượng</label><div class="qty"><button data-a="dec" aria-label="Giảm số lượng">−</button><input id="${id}q" inputmode="numeric" data-f="qty" value="${l.qty}"><button data-a="inc" aria-label="Tăng số lượng">+</button></div></div>
 ${g?'<span></span>':`<label>Giảm (%)<input id="${id}d" class="num" type="number" min="0" max="100" step="any" data-f="disc" value="${l.disc}"></label>`}<div class="amt"></div></div>
 <div class="r3">${g&&giftOnly(l)?'':`<button class="lk" data-a="move">${g?'Chuyển sang tính phí':'Chuyển thành quà tặng'}</button>`}<button class="lk" data-a="del">Xóa dòng</button></div></div>`}
-function drawRows(){for(const k of['buy','gift'])$(k).innerHTML=S[k].map((l,i)=>rowHtml(l,i,k)).join('')||`<p class="empty">${k==='buy'?'Chưa có dịch vụ tính phí.':'Chưa có quà tặng.'} Chọn dịch vụ ở trên để thêm.</p>`}
+function drawRows(){for(const k of['buy','gift'])$(k).innerHTML=S[k].map((l,i)=>rowHtml(l,i,k)).join('')||`<p class="empty">${k==='buy'?'Chưa có dịch vụ tính phí.':'Chưa có quà tặng.'} Bấm nút ${k==='buy'?'Thêm tính phí':'Thêm quà tặng'} để thêm dòng.</p>`}
 function fill(){if(!GROUPS.some(g=>g.id===S.group)){S.group='own';S.opt=0}S.opt=GROUPS.find(g=>g.id===S.group).o[S.opt]?S.opt:0;FIELDS.forEach(f=>$(f).value=S[f]);drawGroups();drawRows();update()}
 function missing(){const m=[];if(!S.cust.trim()&&!S.comp.trim())m.push('tên khách hoặc công ty');if(!S.buy.length)m.push('dịch vụ tính phí');
  const n=S.buy.filter(l=>l.post&&!l.pos.trim()).length;if(n)m.push(`tên vị trí của ${n} tin đăng`);if(S.until<S.date)m.push('ngày hiệu lực sau ngày báo giá');return m}
@@ -335,7 +335,8 @@ for(const k of['buy','gift']){
  $(k).addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const r=b.closest('.row'),i=+r.dataset.i,l=S[k][i],a=b.dataset.a;
   if(a==='inc'||a==='dec'){l.qty=Math.max(1,l.qty+(a==='inc'?1:-1));r.querySelector('[data-f=qty]').value=l.qty;return update()}
   const old=copy(S);S[k].splice(i,1);if(a==='move')S[k==='buy'?'gift':'buy'].push({...l,disc:0});drawRows();update();toast(a==='del'?'Đã xóa '+l.name:'Đã chuyển '+l.name,()=>{S=old;fill()})})}
-function add(k){const v=$(k==='gift'?'pickGift':'pickBuy').value,l=v==='x'?{k:'x',name:'Dịch vụ khác',pos:'',term:'30 ngày',price:0,qty:1,disc:0}:line(v);if(k==='gift')l.disc=0;S[k].push(l);drawRows();update();const x=$(k).lastElementChild.querySelector(v==='x'?'[data-f=name]':'[data-f=pos]');x.focus();if(v==='x')x.select()}
+/* Thêm dòng mới với dịch vụ hay dùng nhất, rồi đưa con trỏ vào ô Dịch vụ để chọn lại */
+function add(k){const l=line(k==='gift'?'bold':'post');if(k==='gift')l.disc=0;S[k].push(l);drawRows();update();const x=$(k+(S[k].length-1)+'s');x.focus();x.scrollIntoView({block:'nearest'})}
 $('addBuy').onclick=()=>add('buy');$('addGift').onclick=()=>add('gift');
 $('bPreset').onclick=()=>{const z=copy({buy:S.buy,gift:S.gift,note:S.note});[...z.buy,...z.gift].forEach(l=>l.pos='');presets[pkey(S.group,S.opt)]=z;const ok=save('presets',presets);drawGroups();toast(ok?'Đã lưu mẫu cho nhóm '+GROUPS.find(g=>g.id===S.group).n:'Trình duyệt không cho lưu. Mẫu chỉ dùng được đến khi đóng trang.')};
 $('bReset').onclick=()=>{delete presets[pkey(S.group,S.opt)];save('presets',presets);setGroup(S.group,S.opt)};
@@ -344,8 +345,6 @@ $('bPdf').onclick=pdf;$('bCopy').onclick=copyMsg;
 $('bHist').onclick=()=>{drawHist();$('dlg').showModal()};$('dClose').onclick=()=>$('dlg').close();
 $('hist').onclick=e=>{const o=e.target.dataset.o,x=e.target.dataset.x;if(o!==undefined){const old=copy(S);S=copy(hist[o]);fill();$('dlg').close();toast('Đã mở báo giá '+S.code,()=>{S=old;fill()})}
  if(x!==undefined){const h=hist.splice(x,1)[0];save('hist',hist);drawHist();toast('Đã xóa báo giá '+h.code,()=>{hist.splice(x,0,h);save('hist',hist);drawHist()})}};
-const picks=a=>a.map(([g,a])=>`<optgroup label="${g}">${a.map(k=>`<option value="${k}">${CAT[k][0]}, ${CAT[k][1]}, ${CAT[k][2]?vnd(CAT[k][2])+(CAT[k][3]?' (giảm '+CAT[k][3]+'%)':''):'miễn phí'}</option>`).join('')}</optgroup>`).join('')+'<optgroup label="Khác"><option value="x">Tự nhập dịch vụ</option></optgroup>';
-{const all=Object.entries(CATG),hi=all.filter(([g])=>g===GIFTONLY),rest=all.filter(([g])=>g!==GIFTONLY);$('pickBuy').innerHTML=picks(rest);$('pickGift').innerHTML=picks([...hi,...rest])}
 const barH=()=>document.documentElement.style.setProperty('--barh',document.querySelector('.bar').offsetHeight+'px');barH();
 addEventListener('resize',()=>{barH();scale()});
 S=load('draft',null)||fresh();S.note=S.note.replace('Ưu đãi mua 1 tin: tặng In Đậm Đỏ để tiêu đề tin nổi bật hơn.\nHỗ trợ miễn phí kèm theo:',ONE);if(!GROUPS.some(g=>g.id===S.group))Object.assign(S,groupLines('cost'),{group:'cost',opt:0});drawPeople();fill();
