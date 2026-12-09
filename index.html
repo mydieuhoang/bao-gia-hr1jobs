@@ -237,7 +237,10 @@ const copy=o=>JSON.parse(JSON.stringify(o));
 const FIELDS=['cust','comp','addr','mail','code','date','until','note','terms','sName','sRole','sTel','sMail','extra','vat'];
 let S,presets=load('presets',{}),people=load('people',[SALE]),hist=load('hist',[]),timer;
 
-const line=(k,q=1,term)=>{const c=CAT[k];return{name:c[0],pos:'',term:term||c[1],price:c[2],qty:q,disc:c[3],post:k==='post'}};
+const line=(k,q=1,term)=>{const c=CAT[k];return{k,name:c[0],pos:'',term:term||c[1],price:c[2],qty:q,disc:c[3],post:k==='post'}};
+/* Mã dịch vụ của một dòng, để ô Dịch vụ chọn đúng mục trong bảng giá. 'x' = tự nhập */
+const skey=l=>l.k||Object.keys(CAT).find(k=>CAT[k][0]===l.name&&CAT[k][1]===l.term)||Object.keys(CAT).find(k=>CAT[k][0]===l.name)||'x';
+const svcOpts=s=>Object.entries(CATG).map(([g,a])=>`<optgroup label="${g}">${a.map(k=>`<option value="${k}"${k===s?' selected':''}>${CAT[k][0]}, ${CAT[k][1]}</option>`).join('')}</optgroup>`).join('')+`<optgroup label="Khác"><option value="x"${s==='x'?' selected':''}>Tự nhập dịch vụ</option></optgroup>`;
 const pkey=(id,o)=>o?id+':'+o:id;
 function groupLines(id,o=0){const k=pkey(id,o);if(presets[k])return copy(presets[k]);const g=O[GROUPS.find(x=>x.id===id).o[o]];
  return{buy:g.b.map(a=>line(...a)),gift:g.g.map(a=>({...line(...a),disc:0})),note:[g.t,g.h===2?HELPS:g.h?HELP:ACT,g.x].filter(Boolean).join('\n')}}
@@ -252,8 +255,8 @@ function calc(s){const amt=l=>Math.round(l.price*l.qty*(1-l.disc/100));
 /* ----- Nhập liệu ----- */
 function toast(m,undo){const t=$('toast');t.hidden=false;t.firstChild.textContent=m;const b=t.lastChild;b.hidden=!undo;b.onclick=()=>{t.hidden=true;undo()};clearTimeout(timer);timer=setTimeout(()=>t.hidden=true,undo?8000:3500)}
 function drawGroups(){$('groups').innerHTML=GROUPS.map(g=>`<button class="gp" data-g="${g.id}" aria-pressed="${S.group===g.id}"><b>${g.n}</b><span>${g.d}</span></button>`).join('');const o=GROUPS.find(g=>g.id===S.group).o;$('opts').hidden=o.length<2;$('optList').innerHTML=o.map((k,i)=>`<button class="op" data-o="${i}" aria-pressed="${i===S.opt}">${O[k].n}</button>`).join('');$('bReset').hidden=!presets[pkey(S.group,S.opt)]}
-function rowHtml(l,i,k){const id=k+i,g=k==='gift';return`<div class="row" data-k="${k}" data-i="${i}">
-<div class="r1"><label>Dịch vụ<input id="${id}n" data-f="name" value="${esc(l.name)}"></label><label>Tên vị trí tuyển dụng<input id="${id}p" data-f="pos" value="${esc(l.pos)}" placeholder="Kế toán tổng hợp, Sales B2B"></label></div>
+function rowHtml(l,i,k){const id=k+i,g=k==='gift',sk=skey(l);return`<div class="row" data-k="${k}" data-i="${i}">
+<div class="r1"><div><label for="${id}s">Dịch vụ</label><select id="${id}s" data-f="svc">${svcOpts(sk)}</select>${sk==='x'?`<input id="${id}n" data-f="name" value="${esc(l.name)}" placeholder="Nhập tên dịch vụ" aria-label="Tên dịch vụ tự nhập" style="margin-top:6px">`:''}</div><label>Tên vị trí tuyển dụng<input id="${id}p" data-f="pos" value="${esc(l.pos)}" placeholder="Kế toán tổng hợp, Sales B2B"></label></div>
 <div class="r2"><label>Thời hạn<input id="${id}t" data-f="term" value="${esc(l.term)}"></label><label>Đơn giá (₫)<input id="${id}r" class="num" inputmode="numeric" data-f="price" value="${nf(l.price)}"></label>
 <div><label for="${id}q">Số lượng</label><div class="qty"><button data-a="dec" aria-label="Giảm số lượng">−</button><input id="${id}q" inputmode="numeric" data-f="qty" value="${l.qty}"><button data-a="inc" aria-label="Tăng số lượng">+</button></div></div>
 ${g?'<span></span>':`<label>Giảm (%)<input id="${id}d" class="num" type="number" min="0" max="100" step="any" data-f="disc" value="${l.disc}"></label>`}<div class="amt"></div></div>
@@ -324,13 +327,15 @@ FIELDS.forEach(f=>$(f).addEventListener('input',e=>{const v=e.target.value;S[f]=
  if(f==='date'&&v){const[y,m,d]=v.split('-').map(Number);S.until=iso(new Date(y,m-1,d+30));$('until').value=S.until;S.code=v.slice(8)+v.slice(5,7)+v.slice(2,4)+(S.code.includes('_')?S.code.slice(S.code.indexOf('_')):'');$('code').value=S.code}
  if(f==='sName'){const p=people.find(p=>p.name===v);if(p){S.sRole=p.role;S.sTel=p.tel;S.sMail=p.mail;['sRole','sTel','sMail'].forEach(x=>$(x).value=S[x])}}update()}));
 for(const k of['buy','gift']){
- $(k).addEventListener('input',e=>{const f=e.target.dataset.f;if(!f)return;const l=S[k][e.target.closest('.row').dataset.i],v=e.target.value;
+ $(k).addEventListener('input',e=>{const f=e.target.dataset.f;if(!f)return;const i=+e.target.closest('.row').dataset.i,l=S[k][i],v=e.target.value;
+  if(f==='svc'){if(v==='x')l.k='x';else{const c=CAT[v];Object.assign(l,{k:v,name:c[0],term:c[1],price:c[2],post:v==='post'});if(k==='buy')l.disc=c[3]}
+   drawRows();update();const n=$(k+i+(v==='x'?'n':'s'));if(n){n.focus();if(v==='x')n.select()}return}
   l[f]=f==='price'?Number(v.replace(/\D/g,'')):f==='qty'?Math.max(1,Number(v.replace(/\D/g,''))||1):f==='disc'?clamp(v,0,100):v;update()});
  $(k).addEventListener('change',e=>{const f=e.target.dataset.f,r=e.target.closest('.row');if(!f||!r)return;const l=S[k][r.dataset.i];if(f==='price')e.target.value=nf(l.price);if(f==='qty'||f==='disc')e.target.value=l[f]});
  $(k).addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const r=b.closest('.row'),i=+r.dataset.i,l=S[k][i],a=b.dataset.a;
   if(a==='inc'||a==='dec'){l.qty=Math.max(1,l.qty+(a==='inc'?1:-1));r.querySelector('[data-f=qty]').value=l.qty;return update()}
   const old=copy(S);S[k].splice(i,1);if(a==='move')S[k==='buy'?'gift':'buy'].push({...l,disc:0});drawRows();update();toast(a==='del'?'Đã xóa '+l.name:'Đã chuyển '+l.name,()=>{S=old;fill()})})}
-function add(k){const v=$(k==='gift'?'pickGift':'pickBuy').value,l=v==='x'?{name:'Dịch vụ khác',pos:'',term:'30 ngày',price:0,qty:1,disc:0}:line(v);if(k==='gift')l.disc=0;S[k].push(l);drawRows();update();const x=$(k).lastElementChild.querySelector(v==='x'?'[data-f=name]':'[data-f=pos]');x.focus();if(v==='x')x.select()}
+function add(k){const v=$(k==='gift'?'pickGift':'pickBuy').value,l=v==='x'?{k:'x',name:'Dịch vụ khác',pos:'',term:'30 ngày',price:0,qty:1,disc:0}:line(v);if(k==='gift')l.disc=0;S[k].push(l);drawRows();update();const x=$(k).lastElementChild.querySelector(v==='x'?'[data-f=name]':'[data-f=pos]');x.focus();if(v==='x')x.select()}
 $('addBuy').onclick=()=>add('buy');$('addGift').onclick=()=>add('gift');
 $('bPreset').onclick=()=>{const z=copy({buy:S.buy,gift:S.gift,note:S.note});[...z.buy,...z.gift].forEach(l=>l.pos='');presets[pkey(S.group,S.opt)]=z;const ok=save('presets',presets);drawGroups();toast(ok?'Đã lưu mẫu cho nhóm '+GROUPS.find(g=>g.id===S.group).n:'Trình duyệt không cho lưu. Mẫu chỉ dùng được đến khi đóng trang.')};
 $('bReset').onclick=()=>{delete presets[pkey(S.group,S.opt)];save('presets',presets);setGroup(S.group,S.opt)};
