@@ -340,7 +340,7 @@ $('bHist').onclick=()=>{drawHist();$('dlg').showModal()};$('dClose').onclick=()=
 $('hist').onclick=e=>{const o=e.target.dataset.o,x=e.target.dataset.x;if(o!==undefined){const old=copy(S);S=copy(hist[o]);fill();$('dlg').close();toast('Đã mở báo giá '+S.code,()=>{S=old;fill()})}
  if(x!==undefined){const h=hist.splice(x,1)[0];save('hist',hist);drawHist();toast('Đã xóa báo giá '+h.code,()=>{hist.splice(x,0,h);save('hist',hist);drawHist()})}};
 const picks=a=>a.map(([g,a])=>`<optgroup label="${g}">${a.map(k=>`<option value="${k}">${CAT[k][0]}, ${CAT[k][1]}, ${CAT[k][2]?vnd(CAT[k][2])+(CAT[k][3]?' (giảm '+CAT[k][3]+'%)':''):'miễn phí'}</option>`).join('')}</optgroup>`).join('')+'<optgroup label="Khác"><option value="x">Tự nhập dịch vụ</option></optgroup>';
-{const all=Object.entries(CATG),hi=all.filter(([g])=>g===GIFTONLY),rest=all.filter(([g])=>g!==GIFTONLY);$('pickBuy').innerHTML=picks(rest);$('pickGift').innerHTML=picks(hi)}
+{const all=Object.entries(CATG),hi=all.filter(([g])=>g===GIFTONLY),rest=all.filter(([g])=>g!==GIFTONLY);$('pickBuy').innerHTML=picks(rest);$('pickGift').innerHTML=picks([...hi,...rest])}
 const barH=()=>document.documentElement.style.setProperty('--barh',document.querySelector('.bar').offsetHeight+'px');barH();
 addEventListener('resize',()=>{barH();scale()});
 S=load('draft',null)||fresh();S.note=S.note.replace('Ưu đãi mua 1 tin: tặng In Đậm Đỏ để tiêu đề tin nổi bật hơn.\nHỗ trợ miễn phí kèm theo:',ONE);if(!GROUPS.some(g=>g.id===S.group))Object.assign(S,groupLines('cost'),{group:'cost',opt:0});drawPeople();fill();
