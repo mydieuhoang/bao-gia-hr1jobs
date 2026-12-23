@@ -222,7 +222,7 @@ const GROUPS=[
  {id:'own',n:'Tự chọn',d:'Bắt đầu từ danh sách trống',o:['own']}];
 const SALE={name:'Hoàng Thị Mỹ Diệu (Ms.)',role:'Sales Consultant',tel:'0814 755 945',mail:'dieu.hoang@hr1vietnam.com'};
 const TERMS='Dịch vụ sẽ được kích hoạt ngay trong vòng 24h sau khi xác nhận thanh toán thành công.\nHóa đơn tài chính điện tử sẽ được xuất và gửi trong vòng 2-4 ngày làm việc.';
-const BANK={no:'19036728192019',bank:'Ngân hàng Techcombank - CN Sài Gòn',own:'CÔNG TY CP CÔNG NGHỆ HR1JOBS'};
+const BANK={no:'1016023282',bank:'Vietcombank - Chi nhánh Sài Gòn',own:'CÔNG TY CỔ PHẦN CÔNG NGHỆ HR1JOBS',swift:'BFTVVNVX'};
 
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -298,7 +298,7 @@ function layout(tight){const host=$('scaler'),c=calc(S);host.innerHTML='';let bo
  S.gift.forEach(l=>row(`<tr class="g"><td>${++n}</td><td><span class="tag">Tặng</span><b>${esc(l.name)}</b>${pos(l)}</td><td>${esc(l.term)}</td><td>${l.price?`<s>${vnd(l.price)}</s>`:'Miễn phí'}</td><td>${l.qty}</td><td>${l.price?'100%':'-'}</td><td><b>0 ₫</b></td></tr>`));
  const li=[S.vat?`Đơn giá trên chưa bao gồm thuế VAT ${S.vat}%.`:'',...S.terms.split('\n')].filter(x=>x.trim()).map(x=>`<li>${esc(x)}</li>`).join('');
  const tl=(a,b,k='')=>`<div class="tl ${k}"><span>${a}</span><b>${b}</b></div>`;
- put(`<div class="end"><div class="bt"><div><div class="h">GHI CHÚ</div><ul>${li}</ul></div><div>${tl('Tạm tính',vnd(c.sub))}${c.off?tl(`Giảm thêm (${pct(S.extra)})`,'-'+vnd(c.off)):''}${S.vat?tl(`VAT (${S.vat}%)`,vnd(c.tax)):''}${c.gift?tl('Tổng giá trị quà tặng',vnd(c.gift),'q'):''}${tl('TỔNG THANH TOÁN',vnd(c.total),'z')}</div></div><div class="ct"><div><div class="h">LIÊN HỆ TƯ VẤN</div><b>${esc(S.sName)}</b>${esc(S.sRole)}<br>SĐT: ${esc(S.sTel)}<br>Email: ${esc(S.sMail)}</div><div><div class="h">THÔNG TIN THANH TOÁN</div><b>Chuyển khoản ngân hàng</b>Số tài khoản: ${BANK.no}<br>${BANK.bank}<br>Chủ TK: ${BANK.own}</div><div><div class="h">ĐIỀU KHOẢN ÁP DỤNG</div>Báo giá này có hiệu lực đến ngày ${dmy(S.until)}.${S.vat?`<br>Đơn giá chưa bao gồm thuế VAT ${S.vat}%.`:''}</div></div></div>`);
+ put(`<div class="end"><div class="bt"><div><div class="h">GHI CHÚ</div><ul>${li}</ul></div><div>${tl('Tạm tính',vnd(c.sub))}${c.off?tl(`Giảm thêm (${pct(S.extra)})`,'-'+vnd(c.off)):''}${S.vat?tl(`VAT (${S.vat}%)`,vnd(c.tax)):''}${c.gift?tl('Tổng giá trị quà tặng',vnd(c.gift),'q'):''}${tl('TỔNG THANH TOÁN',vnd(c.total),'z')}</div></div><div class="ct"><div><div class="h">LIÊN HỆ TƯ VẤN</div><b>${esc(S.sName)}</b>${esc(S.sRole)}<br>SĐT: ${esc(S.sTel)}<br>Email: ${esc(S.sMail)}</div><div><div class="h">THÔNG TIN THANH TOÁN</div><b>Chuyển khoản ngân hàng</b>Tên TK: ${BANK.own}<br>Số tài khoản: ${BANK.no}<br>${BANK.bank}<br>Mã SWIFT: ${BANK.swift}</div><div><div class="h">ĐIỀU KHOẢN ÁP DỤNG</div>Báo giá này có hiệu lực đến ngày ${dmy(S.until)}.${S.vat?`<br>Đơn giá chưa bao gồm thuế VAT ${S.vat}%.`:''}</div></div></div>`);
  const ps=host.children;[...ps].forEach((p,i)=>p.querySelector('.pf i').textContent=`Trang ${i+1}/${ps.length}`);
  return ps.length}
 function scale(){const w=$('view').clientWidth-28,k=Math.min(1,w/794);$('scaler').style.transform=`scale(${k})`;$('sizer').style.height=$('scaler').offsetHeight*k+'px';$('sizer').style.overflow='hidden'}
